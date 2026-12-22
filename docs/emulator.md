@@ -1,22 +1,30 @@
 # NexOS emulator bring-up
 
-The first target is QEMU's ARM `virt` machine. This is a serial-console bring-up environment, not a graphical phone emulator.
+The first graphical target is QEMU's ARM `virt` machine with the `ramfb` display device.
 
-## Run
+## Run the graphical emulator
 
-Install Rust with rustup, add the `aarch64-unknown-none` target, and install QEMU with the AArch64 system emulator. From the repository root:
+Install Rust with rustup and QEMU with the AArch64 system emulator. On a desktop Linux system, run:
 
 ```sh
 chmod +x scripts/run-qemu.sh
 ./scripts/run-qemu.sh
 ```
 
-The boot splash uses ANSI terminal control sequences over QEMU's virtual PL011 UART. It clears the terminal, animates an emerald circular indicator, lets it settle, and fades in the NexOS wordmark above it. A terminal that supports ANSI 24-bit color will show the intended black-and-emerald look.
+QEMU opens a graphical window. The custom Rust kernel discovers the `etc/ramfb` fw_cfg entry, configures a 640x480 XRGB8888 framebuffer using the fw_cfg DMA interface, draws an animated NexOS boot splash, and then renders the first home-screen mockup directly into guest framebuffer memory.
 
-This is an early visual prototype: it is not a pixel framebuffer, touch interface, or physical-device display driver. The next graphics milestone is a QEMU framebuffer and a native renderer so the same animation can be drawn directly to a screen.
+For a headless serial-only CI run:
+
+```sh
+NEXOS_HEADLESS=1 ./scripts/run-qemu.sh
+```
+
+The framebuffer uses QEMU's ARM `virt` fw_cfg MMIO location and ramfb device. This is a development-platform driver, not a generic physical-phone display driver. The UI is currently static after the splash: touch input, real applications, storage, and window management are not implemented yet.
+
+## Android app status
+
+A standalone Android emulator app needs an Android-native QEMU engine (or another supported virtualization backend) packaged with the app. The current kernel artifact alone is not an APK and cannot launch itself outside an emulator. Android packaging is a separate deliverable after the graphical guest has been validated.
 
 ## Safety and compatibility
 
-The UART address and timer-based animation are specific to the QEMU ARM `virt` development platform. They are not ZTE Blade A54 hardware support. Do not treat this build as ready to replace MyOS or boot on a physical phone.
-
-The repository also includes a GitHub Actions workflow (`.github/workflows/qemu.yml`) that builds the ARM64 kernel and checks that the QEMU serial output reaches the kernel-online message on pushes and pull requests.
+This build is for QEMU only. It is not a flashable ZTE Blade A54 image and must not be used to replace MyOS.
