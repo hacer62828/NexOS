@@ -2,27 +2,27 @@
 
 ## Direction
 
-NexOS is mobile-only, initially targeting AArch64 (ARM64). The intended kernel is custom Rust `no_std`; the user interface and application model will also be native NexOS components, not Android or a Linux distribution.
+NexOS is a mobile-only independent OS project, initially targeting AArch64. Its kernel is custom Rust `no_std`; the UI is rendered by NexOS itself rather than an Android or Linux userspace.
 
-## First development platform
+## QEMU graphical platform
 
-The initial bring-up target is QEMU's ARM `virt` machine. It provides a stable virtual ARM platform for kernel fundamentals. Early console output uses the virtual PL011 UART at `0x09000000`, and the startup animation uses the QEMU virtual generic timer. These are emulator-specific resources, not universal phone hardware addresses.
+The development target is QEMU ARM `virt`. Early UART output uses the virtual PL011 at `0x09000000`. Graphics use QEMU's `ramfb` device, configured through the fw_cfg DMA interface. The first renderer is a small pixel/bitmap-font renderer at 640x480 XRGB8888.
 
-## Boot splash
+The fw_cfg MMIO base used by this first bring-up driver is QEMU ARM virt's current default mapping. A future platform layer must discover it from the device tree rather than assume this address on other machines.
 
-The current prototype is an ANSI-rendered terminal splash over the QEMU serial console: emerald circular indicator spins, settles, then the NexOS wordmark fades in above it. It is intentionally an early visual prototype, not a hardware framebuffer. The next graphics milestone is to initialize a framebuffer in QEMU and port the same animation to a native pixel renderer.
+## Current graphical milestone
+
+The kernel configures the ramfb framebuffer, animates an emerald circular boot indicator and NexOS wordmark, then draws a dark home screen with a status bar, system card, and application tiles. The screen is currently a static mockup after boot; it is not yet a full touch-driven desktop.
 
 ## Physical-device strategy
 
-Every handset needs device-specific boot support and drivers. Before selecting a physical target, NexOS needs a documented boot path and a way to initialize display, touch, storage, timers, interrupts, and power. Modem and camera support are later milestones. No existing Android userspace or Linux kernel is part of the intended NexOS design.
+Every handset needs device-specific boot support and drivers. NexOS still needs exception vectors, robust memory management, device-tree discovery, display/touch support, storage, interrupts, power management, and a documented boot chain before any physical handset could be considered. This QEMU build is not compatible with the ZTE Blade A54.
 
 ## Milestones
 
 1. ARM64 entry point and serial output in QEMU.
-2. Exception vectors, timer interrupts, and memory management.
-3. QEMU framebuffer and native boot renderer.
-4. Device-tree/platform discovery and a supported development board or handset.
-5. Display and touch input on supported hardware.
-6. Storage, networking, audio, power management, and application model.
-
-A successful GitHub commit is not the same as a successful build or boot; those still need to be tested.
+2. QEMU ramfb framebuffer and native pixel renderer (in progress).
+3. Exception vectors, timer interrupts, and memory management.
+4. Touch input and UI event model.
+5. Storage, networking, audio, power management, and application model.
+6. Device-specific porting after a supported handset is selected.
