@@ -16,6 +16,12 @@ android {
         jvmTarget = "17"
     }
 
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     defaultConfig {
         applicationId = "dev.hacer62828.nexos"
         minSdk = 26
