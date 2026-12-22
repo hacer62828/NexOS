@@ -1,4 +1,4 @@
-name: NexOS ARM64 build and QEMU boot
+name: NexOS ARM64 graphical build and QEMU boot
 
 on:
   push:
@@ -21,22 +21,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-arm
-      - name: Build and boot NexOS
+      - name: Build and boot NexOS with ramfb
         shell: bash
         run: |
           set +e
-          timeout 8s bash ./scripts/run-qemu.sh > qemu-output.txt 2>&1
+          NEXOS_HEADLESS=1 timeout 8s bash ./scripts/run-qemu.sh > qemu-output.txt 2>&1
           status=$?
           set -e
           cat qemu-output.txt
+          if ! grep -q "NexOS graphical framebuffer online." qemu-output.txt; then
+            echo "NexOS framebuffer did not initialize (QEMU exit: $status)."
+            exit 1
+          fi
           if ! grep -q "NexOS kernel online." qemu-output.txt; then
             echo "NexOS did not reach the kernel-online message (QEMU exit: $status)."
             exit 1
           fi
-      - name: Upload NexOS ARM64 kernel
+      - name: Upload NexOS ARM64 graphical kernel
         uses: actions/upload-artifact@v4
         with:
-          name: NexOS-ARM64-QEMU
+          name: NexOS-ARM64-Graphical-QEMU
           path: |
             target/aarch64-unknown-none/debug/nexos-kernel
             qemu-output.txt
