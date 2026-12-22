@@ -21,7 +21,6 @@ fn frame(lines: [&str; 7]) {
     super::uart_write("\x1b[H");
     super::uart_write("\x1b[38;2;35;210;135m");
     for line in lines {
-        super::uart_write("                    ");
         super::uart_write(line);
         super::uart_write("\n");
     }
