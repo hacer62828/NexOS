@@ -18,3 +18,5 @@ This is an early visual prototype: it is not a pixel framebuffer, touch interfac
 ## Safety and compatibility
 
 The UART address and timer-based animation are specific to the QEMU ARM `virt` development platform. They are not ZTE Blade A54 hardware support. Do not treat this build as ready to replace MyOS or boot on a physical phone.
+
+The repository also includes a GitHub Actions workflow (`.github/workflows/qemu.yml`) that builds the ARM64 kernel and checks that the QEMU serial output reaches the kernel-online message on pushes and pull requests.
