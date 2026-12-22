@@ -51,7 +51,16 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 4, 0, 12)
         }
-        display = VncDisplayView(this).apply { setBackgroundColor(bg) }
+        display = VncDisplayView(this).apply {
+            setBackgroundColor(bg)
+            onConnectionError = { message ->
+                status.text = "DISPLAY ERROR: $message"
+                startButton.visibility = View.VISIBLE
+                startButton.isEnabled = true
+                stopButton.visibility = View.GONE
+                Thread { runtime.stop() }.start()
+            }
+        }
         startButton = Button(this).apply {
             text = "BOOT NEXOS"
             setTextColor(Color.BLACK)
