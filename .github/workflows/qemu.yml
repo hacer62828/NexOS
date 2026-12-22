@@ -33,3 +33,12 @@ jobs:
             echo "NexOS did not reach the kernel-online message (QEMU exit: $status)."
             exit 1
           fi
+      - name: Upload NexOS ARM64 kernel
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexOS-ARM64-QEMU
+          path: |
+            target/aarch64-unknown-none/debug/nexos-kernel
+            qemu-output.txt
+          if-no-files-found: error
+          retention-days: 14
