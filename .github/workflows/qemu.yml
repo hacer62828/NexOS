@@ -1,0 +1,35 @@
+name: NexOS ARM64 build and QEMU boot
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  qemu-boot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none
+      - name: Install QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-arm
+      - name: Build and boot NexOS
+        shell: bash
+        run: |
+          set +e
+          timeout 8s ./scripts/run-qemu.sh > qemu-output.txt 2>&1
+          status=$?
+          set -e
+          cat qemu-output.txt
+          if ! grep -q "NexOS kernel online." qemu-output.txt; then
+            echo "NexOS did not reach the kernel-online message (QEMU exit: $status)."
+            exit 1
+          fi
