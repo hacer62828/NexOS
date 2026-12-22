@@ -6,10 +6,10 @@ use core::panic::PanicInfo;
 use core::ptr::write_volatile;
 
 mod boot_splash;
+mod graphics;
 
 global_asm!(include_str!("../../boot/aarch64/entry.S"));
 
-// QEMU `virt` machine PL011 UART. These addresses are emulator-specific.
 const UART_BASE: usize = 0x0900_0000;
 const UART_DR: usize = UART_BASE;
 const UART_FR: usize = UART_BASE + 0x18;
@@ -34,9 +34,7 @@ fn uart_init() {
 
 pub fn uart_write_byte(byte: u8) {
     unsafe {
-        while read_uart_flags() & (1 << 5) != 0 {
-            core::hint::spin_loop();
-        }
+        while read_uart_flags() & (1 << 5) != 0 { core::hint::spin_loop(); }
         write_volatile(UART_DR as *mut u32, byte as u32);
     }
 }
@@ -55,12 +53,17 @@ pub fn uart_write(message: &str) {
 #[no_mangle]
 pub extern "C" fn rust_main() -> ! {
     uart_init();
-    boot_splash::show();
-    uart_write("\nNexOS kernel online.\n");
-    uart_write("Platform: QEMU ARM64 virt machine.\n");
-    uart_write("Console: QEMU PL011 serial output.\n");
-    uart_write("Graphics framebuffer: not implemented yet.\n");
-    uart_write("NexOS is experimental and is not ready for physical phones.\n");
+    uart_write("\nNexOS ARM64 kernel starting.\n");
+    if graphics::start() {
+        uart_write("NexOS graphical framebuffer online.\n");
+        uart_write("Home screen rendered at 640x480 XRGB8888.\n");
+    } else {
+        uart_write("Framebuffer initialization failed; using serial fallback.\n");
+        boot_splash::show();
+    }
+    uart_write("NexOS kernel online.\n");
+    uart_write("Platform: QEMU ARM64 virt machine with ramfb.\n");
+    uart_write("This is an experimental emulator build, not a physical-phone image.\n");
     loop { core::hint::spin_loop(); }
 }
 
