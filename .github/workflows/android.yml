@@ -1,14 +1,22 @@
-name: NexOS Android app
+name: NexOS Android bootable app
 
 on:
   push:
     branches: [main]
     paths:
       - "android/**"
+      - "kernel/**"
+      - "boot/**"
+      - ".cargo/**"
+      - "Cargo.toml"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "android/**"
+      - "kernel/**"
+      - "boot/**"
+      - ".cargo/**"
+      - "Cargo.toml"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -18,28 +26,73 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
-      - name: Checkout
+      - name: Checkout NexOS
         uses: actions/checkout@v4
+
+      - name: Install Rust and build the NexOS ARM64 kernel
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-none
+
+      - name: Compile NexOS kernel
+        run: cargo build --release --target aarch64-unknown-none
+
+      - name: Prepare kernel asset
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp target/aarch64-unknown-none/release/nexos-kernel android/app/src/main/assets/nexos-kernel
+
+      - name: Get Android-native QEMU source builder
+        run: |
+          git clone --depth 1 https://github.com/ExTV/Podroid.git .build/podroid
+          # Enable QEMU's built-in VNC server so the Android app can display the guest framebuffer.
+          sed -i 's/--disable-vnc/--enable-vnc/' .build/podroid/Dockerfile
+          grep -q -- '--enable-vnc' .build/podroid/Dockerfile
+
+      - name: Build ARM64 Android QEMU runtime
+        run: |
+          docker build --target final --build-arg QEMU_VERSION=11.1.2 -t nexos-qemu .build/podroid
+          docker create --name nexos-qemu nexos-qemu
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          docker cp nexos-qemu:/libqemu-system-aarch64.so android/app/src/main/jniLibs/arm64-v8a/libqemu-system-aarch64.so
+          docker cp nexos-qemu:/libslirp.so android/app/src/main/jniLibs/arm64-v8a/libslirp.so
+          docker rm nexos-qemu
+          file android/app/src/main/jniLibs/arm64-v8a/*.so
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
+
+      - name: Build bootable NexOS APK
         working-directory: android
-        run: |
-          gradle --no-daemon assembleDebug
-      - name: Upload APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload bootable APK
         uses: actions/upload-artifact@v4
         with:
-          name: NexOS-Android-debug
+          name: NexOS-Android-bootable-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload kernel and runtime diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexOS-Android-runtime-components
+          path: |
+            android/app/src/main/assets/nexos-kernel
+            android/app/src/main/jniLibs/arm64-v8a/*.so
           if-no-files-found: error
           retention-days: 14
