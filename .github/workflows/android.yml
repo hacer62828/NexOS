@@ -53,11 +53,11 @@ jobs:
 
       - name: Build ARM64 Android QEMU runtime
         run: |
-          docker build --target final --build-arg QEMU_VERSION=11.1.2 -t nexos-qemu .build/podroid
-          docker create --name nexos-qemu nexos-qemu
+          docker build --target qemu-builder --build-arg QEMU_VERSION=11.1.2 -t nexos-qemu-builder .build/podroid
+          docker create --name nexos-qemu nexos-qemu-builder
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          docker cp nexos-qemu:/libqemu-system-aarch64.so android/app/src/main/jniLibs/arm64-v8a/libqemu-system-aarch64.so
-          docker cp nexos-qemu:/libslirp.so android/app/src/main/jniLibs/arm64-v8a/libslirp.so
+          docker cp nexos-qemu:/opt/qemu-out/libqemu-system-aarch64.so android/app/src/main/jniLibs/arm64-v8a/libqemu-system-aarch64.so
+          docker cp nexos-qemu:/opt/qemu-out/libslirp.so android/app/src/main/jniLibs/arm64-v8a/libslirp.so
           docker rm nexos-qemu
           file android/app/src/main/jniLibs/arm64-v8a/*.so
 
