@@ -1,7 +1,5 @@
 use core::arch::asm;
 
-const ESC: &str = "\x1b[";
-
 fn wait_ms(milliseconds: u64) {
     let frequency: u64;
     unsafe { asm!("mrs {0}, cntfrq_el0", out(reg) frequency, options(nomem, nostack, preserves_flags)); }
