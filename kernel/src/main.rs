@@ -5,6 +5,8 @@ use core::arch::global_asm;
 use core::panic::PanicInfo;
 use core::ptr::write_volatile;
 
+mod boot_splash;
+
 global_asm!(include_str!("../../boot/aarch64/entry.S"));
 
 // QEMU `virt` machine PL011 UART. These addresses are emulator-specific.
@@ -25,12 +27,12 @@ fn uart_init() {
         mmio_write(UART_CR, 0);
         mmio_write(UART_IBRD, 13);
         mmio_write(UART_FBRD, 1);
-        mmio_write(UART_LCR_H, (1 << 4) | (3 << 5)); // FIFO, 8-bit words
-        mmio_write(UART_CR, (1 << 0) | (1 << 8) | (1 << 9)); // UART, TX, RX
+        mmio_write(UART_LCR_H, (1 << 4) | (3 << 5));
+        mmio_write(UART_CR, (1 << 0) | (1 << 8) | (1 << 9));
     }
 }
 
-fn uart_write_byte(byte: u8) {
+pub fn uart_write_byte(byte: u8) {
     unsafe {
         while read_uart_flags() & (1 << 5) != 0 {
             core::hint::spin_loop();
@@ -43,7 +45,7 @@ fn read_uart_flags() -> u32 {
     unsafe { core::ptr::read_volatile(UART_FR as *const u32) }
 }
 
-fn uart_write(message: &str) {
+pub fn uart_write(message: &str) {
     for byte in message.bytes() {
         if byte == b'\n' { uart_write_byte(b'\r'); }
         uart_write_byte(byte);
@@ -53,9 +55,11 @@ fn uart_write(message: &str) {
 #[no_mangle]
 pub extern "C" fn rust_main() -> ! {
     uart_init();
-    uart_write("\nNexOS kernel booted.\n");
+    boot_splash::show();
+    uart_write("\nNexOS kernel online.\n");
     uart_write("Platform: QEMU ARM64 virt machine.\n");
-    uart_write("Milestone: serial console online.\n");
+    uart_write("Console: QEMU PL011 serial output.\n");
+    uart_write("Graphics framebuffer: not implemented yet.\n");
     uart_write("NexOS is experimental and is not ready for physical phones.\n");
     loop { core::hint::spin_loop(); }
 }
