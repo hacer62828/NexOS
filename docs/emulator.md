@@ -1,22 +1,20 @@
-# Running NexOS in the ARM64 emulator
+# NexOS emulator bring-up
 
-## Requirements
-
-- Rust toolchain with Cargo
-- Rust target `aarch64-unknown-none`
-- QEMU AArch64 system emulator (`qemu-system-aarch64`)
+The first target is QEMU's ARM `virt` machine. This is a serial-console bring-up environment, not a graphical phone emulator.
 
 ## Run
 
-From the repository root:
+Install Rust with rustup, add the `aarch64-unknown-none` target, and install QEMU with the AArch64 system emulator. From the repository root:
 
 ```sh
 chmod +x scripts/run-qemu.sh
 ./scripts/run-qemu.sh
 ```
 
-The initial kernel milestone reports boot messages through the QEMU `virt` machine PL011 serial console. Exit QEMU with `Ctrl-A`, then `X` when using the standard `-nographic` console.
+The boot splash uses ANSI terminal control sequences over QEMU's virtual PL011 UART. It clears the terminal, animates an emerald circular indicator, lets it settle, and fades in the NexOS wordmark above it. A terminal that supports ANSI 24-bit color will show the intended black-and-emerald look.
 
-This is a text-console bring-up test, not the graphical mobile interface. The PL011 address and QEMU machine configuration are emulator-specific and are not phone hardware support.
+This is an early visual prototype: it is not a pixel framebuffer, touch interface, or physical-device display driver. The next graphics milestone is a QEMU framebuffer and a native renderer so the same animation can be drawn directly to a screen.
 
-If the kernel does not boot with the installed QEMU version, capture the complete build output and emulator output before changing the boot configuration.
+## Safety and compatibility
+
+The UART address and timer-based animation are specific to the QEMU ARM `virt` development platform. They are not ZTE Blade A54 hardware support. Do not treat this build as ready to replace MyOS or boot on a physical phone.
