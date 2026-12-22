@@ -2,6 +2,9 @@
 #![no_main]
 
 use core::panic::PanicInfo;
+use core::arch::global_asm;
+
+global_asm!(include_str!("../../boot/aarch64/entry.S"));
 use core::ptr::write_volatile;
 
 const PL011_UART_BASE: usize = 0x0900_0000;
