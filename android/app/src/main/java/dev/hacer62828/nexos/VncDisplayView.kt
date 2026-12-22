@@ -17,6 +17,7 @@ class VncDisplayView(context: Context) : View(context) {
     @Volatile private var frame: Bitmap? = null
     private val active = AtomicBoolean(false)
     @Volatile private var socket: Socket? = null
+    @Volatile var onConnectionError: ((String) -> Unit)? = null
 
     fun connect() {
         if (active.compareAndSet(false, true)) Thread({ runClient() }, "NexOS-VNC").start()
@@ -138,8 +139,11 @@ class VncDisplayView(context: Context) : View(context) {
                     else -> throw IllegalStateException("Unexpected VNC server message.")
                 }
             }
-        } catch (_: Exception) {
-            // QEMU and Activity own lifecycle/error reporting.
+        } catch (e: Exception) {
+            if (active.get()) {
+                val message = e.message ?: e.javaClass.simpleName
+                post { onConnectionError?.invoke(message) }
+            }
         } finally {
             active.set(false)
             try { socket?.close() } catch (_: Exception) {}
